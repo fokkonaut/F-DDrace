@@ -21,6 +21,8 @@ void CGameContext::ConCredits(IConsole::IResult *pResult, void *pUserData)
 		return;
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits",
 		pPlayer->Localize("F-DDrace is a mod by fokkonaut"));
+	// For mod makers, please uncomment this line
+	//pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits", pPlayer->Localize("Based on F-DDrace by fokkonaut"));
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits",
 		pPlayer->Localize("This mod is based on Teeworlds 0.7 and also incorporates features, ideas, and partial implementations"));
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits",
