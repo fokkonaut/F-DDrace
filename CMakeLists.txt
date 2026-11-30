@@ -1698,10 +1698,6 @@ set(LIBS_SERVER
   ${CMAKE_THREAD_LIBS_INIT}
 )
 
-if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    add_compile_options(-Wno-format-nonliteral)
-endif()
-
 # Target
 set(TARGET_SERVER ${SERVER_EXECUTABLE})
 add_executable(${TARGET_SERVER}
@@ -1722,6 +1718,12 @@ if(TARGET_OS AND TARGET_OS STREQUAL "mac")
   target_link_libraries(${TARGET_SERVER_LAUNCHER} ${COCOA})
   list(APPEND TARGETS_OWN ${TARGET_SERVER_LAUNCHER})
   list(APPEND TARGETS_LINK ${TARGET_SERVER_LAUNCHER})
+endif()
+
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    foreach(target ${TARGETS_OWN})
+        target_compile_options(${target} PRIVATE -Wno-format-nonliteral)
+    endforeach()
 endif()
 
 ########################################################################
