@@ -43,7 +43,8 @@ void CFlyingPoint::Tick()
 	else if (m_Owner != -1)
 	{
 		CCharacter *pChr = GameServer()->GetPlayerChar(m_Owner);
-		m_TeamMask = pChr->TeamMask();
+		if(pChr)
+			m_TeamMask = pChr->TeamMask();
 	}
 	else
 	{
