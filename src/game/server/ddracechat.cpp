@@ -1351,11 +1351,13 @@ void CGameContext::ConAccount(IConsole::IResult* pResult, void* pUserData)
 void CGameContext::ConStats(IConsole::IResult* pResult, void* pUserData)
 {
 	CGameContext* pSelf = (CGameContext*)pUserData;
-	int ID = pResult->NumArguments() ? pSelf->GetCIDByName(pResult->GetString(0)) : pResult->m_ClientID;
 	int AskerID = pResult->m_ClientID;
-	CPlayer *pPlayer = pSelf->m_apPlayers[ID];
 	CPlayer *pAsker = pSelf->m_apPlayers[AskerID];
-	if (ID == -1 || !pPlayer || !pAsker)
+	if (!pAsker)
+		return;
+	int ID = pResult->NumArguments() ? pSelf->GetCIDByName(pResult->GetString(0)) : pResult->m_ClientID;
+	CPlayer *pPlayer = ID >= 0 ? pSelf->m_apPlayers[ID] : 0;
+	if (!pPlayer)
 	{
 		pSelf->SendChatTarget(pResult->m_ClientID, pAsker->Localize("Player not found"));
 		return;

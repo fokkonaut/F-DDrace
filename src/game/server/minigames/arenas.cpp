@@ -143,7 +143,7 @@ void CArenas::StartConfiguration(int ClientID, int Participant, int64 Stake, int
 		return;
 	}
 
-	if (Participant < 0 && Participant != PARTICIPANT_GLOBAL)
+	if (Participant != PARTICIPANT_GLOBAL && (Participant < 0 || !GameServer()->m_apPlayers[Participant]))
 	{
 		GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("Invalid participant"));
 		return;
@@ -271,11 +271,14 @@ void CArenas::FinishConfiguration(int Fight, int ClientID)
 			str_append(aParameters, aTemp, sizeof(aParameters));
 		}
 
-		str_format(aBuf, sizeof(aBuf), GameServer()->m_apPlayers[Invited]->Localize("You have been invited to a fight by '%s', type '/1vs1 %s' to join"), Server()->ClientName(ClientID), aParameters);
-		GameServer()->SendChatTarget(Invited, aBuf);
+		if (GameServer()->m_apPlayers[Invited])
+		{
+			str_format(aBuf, sizeof(aBuf), GameServer()->m_apPlayers[Invited]->Localize("You have been invited to a fight by '%s', type '/1vs1 %s' to join"), Server()->ClientName(ClientID), aParameters);
+			GameServer()->SendChatTarget(Invited, aBuf);
 
-		if (GameServer()->m_apPlayers[Invited] && GameServer()->m_apPlayers[Invited]->m_Minigame != MINIGAME_1VS1)
-			GameServer()->SendChatTarget(Invited, GameServer()->m_apPlayers[Invited]->Localize("Join the 1vs1 lobby using '/1vs1' before you accept the fight"));
+			if (GameServer()->m_apPlayers[Invited]->m_Minigame != MINIGAME_1VS1)
+				GameServer()->SendChatTarget(Invited, GameServer()->m_apPlayers[Invited]->Localize("Join the 1vs1 lobby using '/1vs1' before you accept the fight"));
+		}
 	}
 }
 
