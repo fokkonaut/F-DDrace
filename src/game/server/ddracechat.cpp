@@ -790,16 +790,7 @@ void CGameContext::ConInviteTeam(IConsole::IResult *pResult, void *pUserData)
 	int Team = pController->m_Teams.m_Core.Team(pResult->m_ClientID);
 	if(Team > TEAM_FLOCK && Team < TEAM_SUPER)
 	{
-		int Target = -1;
-		for(int i = 0; i < MAX_CLIENTS; i++)
-		{
-			if(!str_comp(pName, pSelf->Server()->ClientName(i)))
-			{
-				Target = i;
-				break;
-			}
-		}
-
+		const int Target = pSelf->GetCIDByName(pName);
 		if(Target < 0)
 		{
 			pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "invite", pPlayer->Localize("Player not found"));
