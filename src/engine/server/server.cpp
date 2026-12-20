@@ -3231,8 +3231,9 @@ int CServer::Run()
 
 				// vpn/proxy detection
 				bool UseIpHub = Config()->m_SvIPHubXKey[0];
+				bool UseVpnDetection = Config()->m_SvVpnDetectionKey[0];
 				bool UseDnsbl = Config()->m_SvDnsbl;
-				if (UseIpHub || UseDnsbl)
+				if (UseIpHub || UseVpnDetection || UseDnsbl)
 				{
 					if(m_aClients[i].m_DnsblState == CClient::DNSBL_STATE_NONE && time_get() >= m_aClients[i].m_DnsblRetryTime)
 					{
@@ -3249,10 +3250,11 @@ int CServer::Run()
 							ResultBlocked = pLookup && pLookup->m_Result == 0;
 							LookupFail = pLookup && pLookup->m_Result == -2;
 						}
-						else if (UseIpHub)
+						else if (UseIpHub || UseVpnDetection)
 						{
 							std::shared_ptr<CClient::CDnsblLookup> pLookup = std::dynamic_pointer_cast<CClient::CDnsblLookup>(m_aClients[i].m_pDnsblLookup);
 							ResultBlocked = pLookup && pLookup->m_Result == 1; // only return on 1, not on 2 as that might be a false positive
+							LookupFail = pLookup && pLookup->m_Failed;
 						}
 
 						if(ResultBlocked)
@@ -4917,10 +4919,16 @@ void CServer::CClient::CDnsblLookup::Run()
 {
 	FILE *pStream = pipe_open(m_aCommand, "r");
 	if (!pStream)
+	{
+		m_Failed = m_VpnDetection;
 		return;
+	}
 
-	char aResult[512] = "";
-	if (fgets(aResult, sizeof(aResult), pStream))
+	char aResult[4096] = "";
+	int Length = 0;
+	while (Length < (int)sizeof(aResult) - 1 && fgets(aResult + Length, (int)sizeof(aResult) - Length, pStream))
+		Length += str_length(aResult + Length);
+	if (aResult[0])
 		dbg_msg("dnsbl", "%s", aResult);
 	pipe_close(pStream);
 
@@ -4928,10 +4936,24 @@ void CServer::CClient::CDnsblLookup::Run()
 	json_settings JsonSettings;
 	mem_zero(&JsonSettings, sizeof(JsonSettings));
 	char aError[128];
-	const json_value *pJsonData = json_parse_ex(&JsonSettings, aResult, sizeof(aResult), aError);
+	const json_value *pJsonData = json_parse_ex(&JsonSettings, aResult, Length, aError);
 	if (pJsonData == 0)
 	{
 		dbg_msg("dnsbl", "Failed to parse json: %s", aError);
+		m_Failed = m_VpnDetection;
+		return;
+	}
+
+	if (m_VpnDetection)
+	{
+		// is_vpn is missing on an error (bad key, quota spent): unknown, so it is retried, never whitelisted
+		const json_value &rVpn = (*pJsonData)["is_vpn"];
+		const json_value &rTor = (*pJsonData)["is_tor"];
+		if ((rVpn.type == json_boolean && rVpn.u.boolean) || (rTor.type == json_boolean && rTor.u.boolean))
+			m_Result = 1;
+		else if (rVpn.type != json_boolean)
+			m_Failed = true;
+		json_value_free((json_value *)pJsonData);
 		return;
 	}
 
@@ -5004,6 +5026,18 @@ void CServer::InitDnsbl(int ClientID)
 
 		IEngine *pEngine = Kernel()->RequestInterface<IEngine>();
 		pEngine->AddJob(m_aClients[ClientID].m_pDnsblLookup = std::make_shared<CClient::CDnsblLookup>(aBuf));
+		m_aClients[ClientID].m_DnsblState = CClient::DNSBL_STATE_PENDING;
+	}
+	else if (Config()->m_SvVpnDetectionKey[0])
+	{
+		char aAddrStr[NETADDR_MAXSTRSIZE];
+		net_addr_str(&Addr, aAddrStr, sizeof(aAddrStr), false);
+
+		char aBuf[512];
+		str_format(aBuf, 512, "curl -s https://api.vpndetection.io/%s -H \"Authorization: Bearer %s\"", aAddrStr, Config()->m_SvVpnDetectionKey);
+
+		IEngine *pEngine = Kernel()->RequestInterface<IEngine>();
+		pEngine->AddJob(m_aClients[ClientID].m_pDnsblLookup = std::make_shared<CClient::CDnsblLookup>(aBuf, true));
 		m_aClients[ClientID].m_DnsblState = CClient::DNSBL_STATE_PENDING;
 	}
 }
