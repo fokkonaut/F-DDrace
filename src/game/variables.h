@@ -243,6 +243,7 @@ MACRO_CONFIG_STR(SvWebhook1vs1AvatarURL, sv_webhook_1vs1_avatar_url, 128, "", CF
 
 // vpn/proxy detection
 MACRO_CONFIG_STR(SvIPHubXKey, sv_iphub_x_key, 128, "", CFGFLAG_SERVER, "IPHub.info X-Key", AUTHED_ADMIN)
+MACRO_CONFIG_STR(SvVpnDetectionKey, sv_vpndetection_key, 128, "", CFGFLAG_SERVER, "VPNDetection.io API key (blocks VPN and Tor)", AUTHED_ADMIN)
 MACRO_CONFIG_STR(SvWhitelistFile, sv_whitelist_file, 128, "whitelist.cfg", CFGFLAG_SERVER, "Whitelist file for DNSBL/PGSC/Antibot", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvPgsc, sv_pgsc, 0, 0, 1, CFGFLAG_SERVER, "Whether to ban IPs of players that also broadcast a server", AUTHED_ADMIN)
 MACRO_CONFIG_STR(SvPgscString, sv_pgsc_string, 128, "", CFGFLAG_SERVER, "String that has to be in a server name to ban players with that IP (empty for direct ban)", AUTHED_ADMIN)

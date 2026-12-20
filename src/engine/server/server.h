@@ -258,13 +258,17 @@ public:
 			void Run() override;
 		public:
 			CDnsblLookup() {};
-			CDnsblLookup(const char *pCmd)
+			CDnsblLookup(const char *pCmd, bool VpnDetection = false)
 			{
 				str_copy(m_aCommand, pCmd, sizeof(m_aCommand));
 				m_Result = 0;
+				m_VpnDetection = VpnDetection;
+				m_Failed = false;
 			}
 
 			int m_Result;
+			bool m_VpnDetection;
+			bool m_Failed;
 			char m_aCommand[512];
 		};
 		int m_DnsblState;
